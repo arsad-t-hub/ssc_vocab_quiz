@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>SSC CGL Vocab Quiz</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+    font-family: 'Segoe UI', sans-serif;
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px;
+  }
+  .wrap { width: 100%; max-width: 500px; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Header */
+  .header { display: flex; justify-content: space-between; align-items: center; }
+  .header-title { color: #94a3b8; font-size: 13px; font-weight: 700; letter-spacing: 1px; }
+  .counter { color: #64748b; font-size: 13px; font-weight: 700; }
+
+  /* Progress */
+  .prog-bg { height: 6px; background: #0f172a; border-radius: 99px; overflow: hidden; border: 1px solid #334155; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #6366f1, #a78bfa); border-radius: 99px; transition: width 0.4s ease; }
+
+  .live-score { font-size: 13px; font-weight: 700; text-align: right; color: #64748b; }
+  .live-score span.ok { color: #22c55e; }
+  .live-score span.bad { color: #ef4444; margin-left: 12px; }
+
+  /* Card */
+  .card { background: #1e293b; border: 1px solid #334155; border-radius: 16px; padding: 22px 18px; }
+  .fill-label { font-size: 10px; letter-spacing: 2px; color: #6366f1; font-weight: 800; margin-bottom: 10px; }
+  .sentence { font-size: 19px; color: #f1f5f9; font-weight: 600; line-height: 1.6; }
+  .blank { color: #a78bfa; font-weight: 900; }
+
+  /* Hint */
+  .hint-box { margin-top: 14px; background: #0f172a; border-radius: 10px; padding: 11px 13px;
+    font-size: 13px; color: #94a3b8; border-left: 3px solid #f59e0b; line-height: 1.7; }
+  .hint-box .syn { color: #64748b; font-size: 12px; }
+
+  /* Options */
+  .opt-grid { display: flex; flex-direction: column; gap: 9px; }
+  .opt-btn {
+    padding: 0; border-radius: 12px; cursor: pointer;
+    border: 2px solid #334155; background: #1e293b;
+    text-align: left; transition: border 0.15s, background 0.15s;
+    overflow: hidden;
+  }
+  .opt-btn:disabled { cursor: default; }
+  .opt-top { display: flex; align-items: center; gap: 12px; padding: 13px 14px; }
+  .opt-letter {
+    width: 27px; height: 27px; border-radius: 50%; background: #0f172a;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 800; color: #64748b; flex-shrink: 0;
+  }
+  .opt-word { font-size: 15px; font-weight: 700; color: #f1f5f9; }
+
+  /* Meaning reveal panel */
+  .opt-meaning {
+    display: none;
+    padding: 9px 14px 12px 53px;
+    font-size: 12px; line-height: 1.6;
+    border-top: 1px solid #0f172a;
+  }
+  .opt-meaning .m-label { font-size: 10px; letter-spacing: 1px; font-weight: 800; margin-bottom: 2px; }
+  .opt-meaning .m-text { color: #cbd5e1; }
+  .opt-meaning .m-syn { color: #64748b; font-size: 11px; margin-top: 2px; }
+
+  .opt-btn.correct { border-color: #22c55e !important; background: #14532d !important; }
+  .opt-btn.correct .opt-word { color: #86efac; }
+  .opt-btn.correct .opt-meaning { display: block; color: #86efac; }
+  .opt-btn.correct .m-label { color: #22c55e; }
+
+  .opt-btn.wrong { border-color: #ef4444 !important; background: #7f1d1d !important; }
+  .opt-btn.wrong .opt-word { color: #fca5a5; }
+  .opt-btn.wrong .opt-meaning { display: block; color: #fca5a5; }
+  .opt-btn.wrong .m-label { color: #ef4444; }
+
+  .opt-btn.reveal { border-color: #334155; background: #1e293b; }
+  .opt-btn.reveal .opt-meaning { display: block; color: #64748b; }
+  .opt-btn.reveal .m-label { color: #475569; }
+  .opt-btn.reveal .opt-word { color: #94a3b8; }
+
+  /* Actions */
+  .action-row { display: flex; gap: 10px; }
+  .hint-btn {
+    flex: 1; padding: 12px; border-radius: 10px;
+    border: 2px solid #f59e0b; background: transparent;
+    color: #f59e0b; font-size: 14px; font-weight: 700; cursor: pointer;
+  }
+  .next-btn {
+    flex: 1; padding: 12px; border-radius: 10px; border: none;
+    background: linear-gradient(135deg, #6366f1, #a78bfa);
+    color: #fff; font-size: 14px; font-weight: 700; cursor: pointer;
+    display: none;
+  }
+
+  /* Score screen */
+  #score-screen { display: none; }
+  .score-card {
+    background: #1e293b; border: 1px solid #334155;
+    border-radius: 20px; padding: 30px 22px; text-align: center;
+  }
+  .trophy { font-size: 52px; margin-bottom: 8px; }
+  .score-title { color: #f1f5f9; font-size: 22px; font-weight: 800; margin-bottom: 12px; }
+  .score-big { font-size: 62px; font-weight: 900; color: #f1f5f9; line-height: 1; }
+  .score-of { font-size: 30px; color: #64748b; }
+  .pct { font-size: 20px; color: #a78bfa; font-weight: 700; margin: 8px 0; }
+  .msg { color: #94a3b8; font-size: 14px; margin-bottom: 20px; }
+  .wrong-section { background: #0f172a; border-radius: 12px; padding: 16px; margin-bottom: 20px; text-align: left; }
+  .wrong-title { color: #ef4444; font-weight: 700; font-size: 13px; margin-bottom: 10px; }
+  .wrong-row { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #1e293b; }
+  .wrong-word { color: #f1f5f9; font-weight: 700; font-size: 15px; display: block; }
+  .wrong-chosen { color: #ef4444; font-size: 12px; }
+  .wrong-meaning { color: #64748b; font-size: 12px; }
+  .restart-btn {
+    padding: 14px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #6366f1, #a78bfa);
+    color: #fff; font-size: 15px; font-weight: 700; cursor: pointer; width: 100%;
+    margin-top: 4px;
+  }
+
+  /* Start screen */
+  #start-screen { text-align: center; }
+  .start-card { background: #1e293b; border: 1px solid #334155; border-radius: 20px; padding: 36px 24px; }
+  .start-icon { font-size: 52px; margin-bottom: 12px; }
+  .start-title { color: #f1f5f9; font-size: 24px; font-weight: 800; margin-bottom: 8px; }
+  .start-sub { color: #94a3b8; font-size: 14px; margin-bottom: 6px; line-height: 1.6; }
+  .start-count { color: #6366f1; font-weight: 800; font-size: 16px; margin-bottom: 24px; }
+  .start-btn {
+    padding: 15px 32px; border-radius: 12px; border: none;
+    background: linear-gradient(135deg, #6366f1, #a78bfa);
+    color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; width: 100%;
+  }
+  .tag { display: inline-block; background: #0f172a; border: 1px solid #334155;
+    border-radius: 6px; padding: 3px 8px; font-size: 11px; color: #64748b; margin: 3px; }
+</style>
+</head>
+<body>
+
+<!-- START SCREEN -->
+<div class="wrap" id="start-screen">
+  <div class="start-card">
+    <div class="start-icon">📖</div>
+    <div class="start-title">SSC CGL Vocab Quiz</div>
+    <div class="start-sub">Fill in the blank — pick the right word for each sentence.</div>
+    <div class="start-count">67 Questions • 4 Options each</div>
+    <div style="margin-bottom:20px;">
+      <span class="tag">The Hindu 24 Jun</span>
+      <span class="tag">The Hindu 25 Jun</span>
+      <span class="tag">The Hindu 26 Jun</span>
+      <span class="tag">Notebook Set 1</span>
+      <span class="tag">Notebook Set 2</span>
+    </div>
+    <button class="start-btn" onclick="startQuiz()">Start Quiz →</button>
+  </div>
+</div>
+
+<!-- QUIZ SCREEN -->
+<div class="wrap" id="quiz-screen" style="display:none;">
+  <div class="header">
+    <span class="header-title">📖 SSC CGL VOCAB QUIZ</span>
+    <span class="counter" id="counter">1/67</span>
+  </div>
+  <div class="prog-bg"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+  <div class="live-score"><span class="ok" id="ok-count">✅ 0</span><span class="bad" id="bad-count">❌ 0</span></div>
+
+  <div class="card">
+    <div class="fill-label">FILL IN THE BLANK</div>
+    <div class="sentence" id="sentence"></div>
+    <div class="hint-box" id="hint-box" style="display:none;"></div>
+  </div>
+
+  <div class="opt-grid" id="opt-grid"></div>
+
+  <div class="action-row">
+    <button class="hint-btn" id="hint-btn" onclick="toggleHint()">💡 Show Hint</button>
+    <button class="next-btn" id="next-btn" onclick="nextQ()">Next →</button>
+  </div>
+</div>
+
+<!-- SCORE SCREEN -->
+<div class="wrap" id="score-screen">
+  <div class="score-card">
+    <div class="trophy" id="trophy">🏆</div>
+    <div class="score-title">Quiz Complete!</div>
+    <div class="score-big" id="score-big">0<span class="score-of">/67</span></div>
+    <div class="pct" id="pct-text"></div>
+    <div class="msg" id="msg-text"></div>
+    <div class="wrong-section" id="wrong-section" style="display:none;">
+      <div class="wrong-title">❌ Words to Revise:</div>
+      <div id="wrong-list"></div>
+    </div>
+    <button class="restart-btn" onclick="restart()">🔄 Try Again</button>
+  </div>
+</div>
+
+<script>
+const ALL = [
+  {word:"PLETHORA",sentence:"There was a _____ of questions in the paper, but he solved all.",hint:"Excess, Abundance",synonyms:"Surplus • Glut • Profusion",meaning:"Excess or abundance of something"},
+  {word:"MOLLIFY",sentence:"He brought flowers to _____ his angry wife after the argument.",hint:"To reduce or pacify anger",synonyms:"Appease • Placate • Soothe",meaning:"To appease or reduce someone's anger"},
+  {word:"PUGNACIOUS",sentence:"The _____ politician always looked for a fight in every debate.",hint:"Bad tempered, eager to fight",synonyms:"Bellicose • Truculent • Cantankerous",meaning:"Eager or quick to argue or fight"},
+  {word:"TYCOON",sentence:"From a small tea stall, he became a business _____ in 20 years.",hint:"Very rich & powerful businessman",synonyms:"Magnate • Mogul • Baron",meaning:"A wealthy and powerful business person"},
+  {word:"VOLITION",sentence:"She left the job of her own _____ — nobody forced her.",hint:"Power to make own decisions",synonyms:"Will • Choice • Autonomy",meaning:"The power to make one's own choices"},
+  {word:"SEDITION",sentence:"He was arrested for _____ after giving a speech against the government.",hint:"Rebellion against authority",synonyms:"Insurrection • Mutiny • Uprising",meaning:"Conduct or speech inciting rebellion against authority"},
+  {word:"NUGATORY",sentence:"The lawyer argued that the opponent's evidence was _____.",hint:"Negligible, worthless",synonyms:"Trivial • Futile • Inconsequential",meaning:"Of no value or importance; worthless"},
+  {word:"SCARCITY",sentence:"Due to _____ of rain, the crops began to dwindle.",hint:"Lack, shortage",synonyms:"Dwindle • Subside • Deficit",meaning:"Lack or shortage of something"},
+  {word:"HAGGARD",sentence:"After three nights of study, he looked _____ and pale.",hint:"Looking exhausted and unwell",synonyms:"Gaunt • Worn • Drawn",meaning:"Looking exhausted and unwell"},
+  {word:"JADED",sentence:"After years in the same job, he felt completely _____.",hint:"Tired, weary, bored",synonyms:"Weary • Exhausted • Fed up",meaning:"Tired and bored from too much of something"},
+  {word:"QUIESCENT",sentence:"The volcano was _____ for 200 years before erupting.",hint:"Inactive, quiet, at rest",synonyms:"Dormant • Still • Latent",meaning:"In a state of rest or inactivity"},
+  {word:"WARY",sentence:"Be _____ of strangers who offer shortcuts in exams!",hint:"Careful, cautious about danger",synonyms:"Cautious • Vigilant • Alert",meaning:"Feeling cautious about possible dangers"},
+  {word:"LACKADAISICAL",sentence:"His _____ attitude towards revision cost him the exam.",hint:"Lazy, lacking enthusiasm",synonyms:"Indolent • Languid • Sluggish",meaning:"Lacking enthusiasm and effort; lazy"},
+  {word:"MACABRE",sentence:"The horror film had a _____ ending that shocked everyone.",hint:"Horrifying, gruesome",synonyms:"Appalling • Hideous • Dreadful",meaning:"Disturbing and horrifying; relating to death"},
+  {word:"TREPIDATION",sentence:"He entered the exam hall with great _____.",hint:"Nervousness, fear about what may happen",synonyms:"Anxiety • Apprehension • Dread",meaning:"A feeling of fear or anxiety about something"},
+  {word:"EGREGIOUS",sentence:"The student made an _____ mistake in the final answer.",hint:"Shockingly bad, outstandingly unpleasant",synonyms:"Flagrant • Outrageous • Glaring",meaning:"Outstandingly bad or shocking"},
+  {word:"VORACIOUS",sentence:"He was _____ — he ate three plates of biryani in one go!",hint:"Eating greedily, insatiable",synonyms:"Gluttonous • Insatiable",meaning:"Having a very eager approach to an activity, especially eating"},
+  {word:"VERACIOUS",sentence:"A _____ witness always tells the truth in court.",hint:"Truthful, honest",synonyms:"Honest • Truthful",meaning:"Speaking or representing the truth"},
+  {word:"SIESTA",sentence:"After a heavy lunch, he took a quick _____ before studying.",hint:"A short nap after lunch",synonyms:"Nap • Doze • Rest",meaning:"An afternoon rest or nap, especially after lunch"},
+  {word:"SLOBBER",sentence:"The dog began to _____ the moment it smelled biryani.",hint:"To drool, let saliva run from mouth",synonyms:"Drool • Salivate • Dribble",meaning:"To let saliva run uncontrollably from the mouth"},
+  {word:"TACKY",sentence:"The _____ decoration at the party looked very cheap.",hint:"Poor in taste, cheap-looking",synonyms:"Insipid • Garish • Tasteless",meaning:"Showing poor taste; cheap and gaudy"},
+  {word:"AUSTERITY",sentence:"The government announced _____ measures to reduce the fiscal deficit.",hint:"Strict economy; reduction in spending",synonyms:"Frugality • Restraint • Economy",meaning:"Sternness; difficult economic conditions with reduced spending"},
+  {word:"BELLIGERENT",sentence:"The _____ tone of the speech worsened the diplomatic dispute.",hint:"Hostile and aggressive",synonyms:"Hostile • Aggressive • Combative",meaning:"Hostile and aggressive in manner"},
+  {word:"CIRCUMSCRIBE",sentence:"New rules may _____ executive powers in the organization.",hint:"To restrict or limit",synonyms:"Restrict • Limit • Confine",meaning:"To restrict or limit something"},
+  {word:"CONUNDRUM",sentence:"Climate change poses a global _____ with no easy solution.",hint:"A confusing and difficult problem",synonyms:"Puzzle • Dilemma • Paradox",meaning:"A confusing and difficult problem or question"},
+  {word:"CONTENTIOUS",sentence:"The new bill remains _____ among opposition parties.",hint:"Likely to cause disagreement",synonyms:"Controversial • Disputed • Debatable",meaning:"Causing or likely to cause argument"},
+  {word:"DEBILITATE",sentence:"The disease can _____ patients for months after recovery.",hint:"To weaken",synonyms:"Weaken • Enfeeble • Incapacitate",meaning:"To make someone weak and infirm"},
+  {word:"EMBROIL",sentence:"The controversial remarks _____ him in a public controversy.",hint:"To involve in conflict",synonyms:"Entangle • Involve • Implicate",meaning:"To involve someone in a difficult situation"},
+  {word:"EXPEDITE",sentence:"Officials promised to _____ the approval process for new projects.",hint:"To speed up a process",synonyms:"Accelerate • Hasten • Fast-track",meaning:"To make an action happen sooner or faster"},
+  {word:"FERVENT",sentence:"She is a _____ supporter of educational reform in rural areas.",hint:"Having intense passion",synonyms:"Passionate • Ardent • Zealous",meaning:"Having or showing passionate intensity"},
+  {word:"IMPETUS",sentence:"The court judgment gave _____ to long-awaited reforms.",hint:"A driving force",synonyms:"Stimulus • Drive • Motivation",meaning:"A force that makes something happen or happen faster"},
+  {word:"LACUNA",sentence:"The report exposed a serious _____ in the existing law.",hint:"A gap or missing part",synonyms:"Gap • Void • Omission",meaning:"A gap or missing portion in something"},
+  {word:"MITIGATE",sentence:"Planting trees along highways can help _____ air pollution.",hint:"To make less severe",synonyms:"Reduce • Ease • Lessen",meaning:"To make less severe, serious, or painful"},
+  {word:"OBFUSCATE",sentence:"The official statement seemed to _____ the actual facts.",hint:"To make unclear or confusing",synonyms:"Confuse • Muddle • Cloud",meaning:"To make unclear or difficult to understand"},
+  {word:"ONEROUS",sentence:"The contract imposed _____ conditions on the small vendor.",hint:"Burdensome; difficult",synonyms:"Burdensome • Taxing • Demanding",meaning:"(Of a task) involving a great deal of effort; burdensome"},
+  {word:"PARADIGM",sentence:"The new technology has created a complete _____ shift in education.",hint:"A model or pattern",synonyms:"Model • Framework • Standard",meaning:"A typical example or pattern of something; a model"},
+  {word:"PERFUNCTORY",sentence:"The inspector gave only a _____ glance at the documents.",hint:"Done with little care or effort",synonyms:"Cursory • Superficial • Careless",meaning:"Done with minimum effort; carried out with little thought"},
+  {word:"PRAGMATIC",sentence:"The minister adopted a _____ approach to solve the housing crisis.",hint:"Practical rather than theoretical",synonyms:"Practical • Realistic • Sensible",meaning:"Dealing with things in a practical and realistic way"},
+  {word:"REPERCUSSION",sentence:"The sudden policy change had serious _____ on the economy.",hint:"An unintended consequence",synonyms:"Consequence • Outcome • Effect",meaning:"An unintended consequence of an event or action"},
+  {word:"RESILIENT",sentence:"The _____ community rebuilt its homes within months of the flood.",hint:"Able to recover quickly",synonyms:"Tough • Adaptable • Strong",meaning:"Able to withstand or recover quickly from difficulties"},
+  {word:"STALEMATE",sentence:"Peace talks between the two nations ended in a _____.",hint:"A deadlock",synonyms:"Deadlock • Standstill • Impasse",meaning:"A situation in which no progress can be made; deadlock"},
+  {word:"UBIQUITOUS",sentence:"Smartphones have become _____ in both cities and villages.",hint:"Present everywhere",synonyms:"Omnipresent • Pervasive • Universal",meaning:"Present, appearing, or found everywhere"},
+  {word:"VINDICATE",sentence:"The new evidence helped _____ the accused after years in prison.",hint:"To clear from blame",synonyms:"Exonerate • Clear • Justify",meaning:"To clear from blame or suspicion"},
+  {word:"PERTINENT",sentence:"The minister gave a _____ answer that addressed the core issue.",hint:"Relevant; directly related",synonyms:"Relevant • Applicable • Apt",meaning:"Relevant or applicable to a particular matter"},
+  {word:"PRECARIOUS",sentence:"The company was in a _____ financial position after the losses.",hint:"Dangerous; uncertain",synonyms:"Unsafe • Unstable • Risky",meaning:"Not securely held; dangerously likely to fall or collapse"},
+  {word:"BOLSTER",sentence:"The government introduced new measures to _____ exports.",hint:"To strengthen or support",synonyms:"Strengthen • Reinforce • Support",meaning:"To support or strengthen; make stronger"},
+  {word:"CURTAIL",sentence:"Authorities decided to _____ unnecessary government expenditure.",hint:"To reduce or restrict",synonyms:"Reduce • Limit • Cut",meaning:"To reduce or impose a restriction on"},
+  {word:"ALLEVIATE",sentence:"New employment policies may _____ the rising unemployment rate.",hint:"To make less severe",synonyms:"Ease • Lessen • Relieve",meaning:"To make suffering or a problem less severe"},
+  {word:"PLAUSIBLE",sentence:"His explanation for being late sounded _____ to the teacher.",hint:"Reasonable or believable",synonyms:"Credible • Believable • Convincing",meaning:"Seeming reasonable or probable; believable"},
+  {word:"AMBIGUOUS",sentence:"The government notification was _____ and caused widespread confusion.",hint:"Unclear; open to multiple meanings",synonyms:"Vague • Unclear • Equivocal",meaning:"Open to more than one interpretation; unclear"},
+  {word:"DISPARITY",sentence:"There is a large income _____ between urban and rural regions.",hint:"Difference; inequality",synonyms:"Inequality • Gap • Difference",meaning:"A great difference or inequality between things"},
+  {word:"RAMIFICATION",sentence:"The court ruling has serious _____ for future land acquisition cases.",hint:"Consequence or result",synonyms:"Consequence • Outcome • Implication",meaning:"A complex or unwelcome consequence of an action"},
+  {word:"VIABLE",sentence:"Renewable energy is emerging as a _____ alternative to fossil fuels.",hint:"Practical and workable",synonyms:"Feasible • Practical • Workable",meaning:"Capable of working successfully; feasible"},
+  {word:"IMPEDE",sentence:"Heavy rainfall may _____ transportation on the national highway.",hint:"To hinder or obstruct",synonyms:"Hinder • Obstruct • Block",meaning:"To delay or prevent by obstructing; hinder"},
+  {word:"COHERENT",sentence:"She presented a _____ argument that convinced the entire panel.",hint:"Logical and well-organized",synonyms:"Logical • Consistent • Clear",meaning:"Logical and consistent; clearly expressed"},
+  {word:"ERODE",sentence:"Persistent inflation can slowly _____ the purchasing power of citizens.",hint:"To gradually wear away",synonyms:"Wear away • Diminish • Deteriorate",meaning:"To gradually destroy or diminish"},
+  {word:"REITERATE",sentence:"The RBI governor _____ the central bank's commitment to price stability.",hint:"To repeat for emphasis",synonyms:"Repeat • Restate • Reaffirm",meaning:"To say something again or a number of times for emphasis"},
+  {word:"UPHOLD",sentence:"The Supreme Court decided to _____ the verdict of the lower court.",hint:"To support or maintain",synonyms:"Support • Sustain • Maintain",meaning:"To confirm or support a decision or principle"},
+  {word:"SUBSTANTIVE",sentence:"The committee suggested _____ reforms in the education system.",hint:"Significant; important",synonyms:"Significant • Considerable • Meaningful",meaning:"Having a firm basis in reality; substantial"},
+  {word:"DETERIORATE",sentence:"Air quality in major cities continues to _____ during winter months.",hint:"To become worse",synonyms:"Decline • Worsen • Degrade",meaning:"To become progressively worse"},
+  {word:"PRUDENCE",sentence:"Fiscal _____ is essential for long-term economic growth of a nation.",hint:"Wisdom and careful judgment",synonyms:"Wisdom • Caution • Foresight",meaning:"The quality of being careful and sensible in decision-making"},
+  {word:"VOLATILE",sentence:"Stock markets remained _____ due to global economic uncertainty.",hint:"Changing rapidly and unpredictably",synonyms:"Unstable • Fluctuating • Erratic",meaning:"Liable to change rapidly and unpredictably"},
+  {word:"CATALYST",sentence:"Technology has acted as a _____ for rapid social transformation.",hint:"Agent of change",synonyms:"Stimulus • Trigger • Spark",meaning:"A person or thing that causes change"},
+  {word:"IMPERATIVE",sentence:"It is _____ to act quickly before the environmental situation worsens.",hint:"Absolutely necessary",synonyms:"Essential • Crucial • Vital",meaning:"Of vital importance; crucial"},
+  {word:"EXACERBATE",sentence:"Deforestation tends to _____ the effects of climate change.",hint:"To make worse",synonyms:"Aggravate • Intensify • Worsen",meaning:"To make a problem or bad situation worse"},
+  {word:"ROBUST",sentence:"A _____ public health system is essential to handle future pandemics.",hint:"Strong and effective",synonyms:"Solid • Sturdy • Strong",meaning:"Strong and healthy; vigorous"},
+  {word:"UNDERMINE",sentence:"Spreading false rumours can slowly _____ public trust in institutions.",hint:"Weaken gradually",synonyms:"Erode • Impair • Sabotage",meaning:"To gradually weaken or damage something"},
+];
+
+function shuffle(a){return[...a].sort(()=>Math.random()-0.5)}
+function getOpts(correct,all){
+  const others=shuffle(all.filter(q=>q.word!==correct.word)).slice(0,3).map(q=>({word:q.word,meaning:q.meaning}));
+  return shuffle([{word:correct.word,meaning:correct.meaning},...others]);
+}
+
+let questions=[], current=0, okCount=0, badCount=0, results=[], hintVisible=false;
+
+function startQuiz(){
+  questions=shuffle(ALL);
+  current=0; okCount=0; badCount=0; results=[];
+  document.getElementById('start-screen').style.display='none';
+  document.getElementById('quiz-screen').style.display='flex';
+  renderQ();
+}
+
+function renderQ(){
+  const q=questions[current];
+  const total=questions.length;
+  document.getElementById('counter').textContent=`${current+1}/${total}`;
+  document.getElementById('prog-fill').style.width=`${(current/total)*100}%`;
+  document.getElementById('ok-count').textContent=`✅ ${okCount}`;
+  document.getElementById('bad-count').textContent=`❌ ${badCount}`;
+
+  // Sentence with blank styled
+  document.getElementById('sentence').innerHTML=
+    q.sentence.replace('_____','<span class="blank">______</span>');
+
+  // Hint
+  hintVisible=false;
+  const hb=document.getElementById('hint-box');
+  hb.style.display='none';
+  hb.innerHTML=`💡 <strong>Hint:</strong> ${q.hint}<br><span class="syn">Syn: ${q.synonyms}</span>`;
+  document.getElementById('hint-btn').textContent='💡 Show Hint';
+
+  // Options
+  const opts=getOpts(q,ALL);
+  const grid=document.getElementById('opt-grid');
+  grid.innerHTML='';
+  const letters=['A','B','C','D'];
+  opts.forEach((opt,i)=>{
+    const btn=document.createElement('button');
+    btn.className='opt-btn';
+    btn.innerHTML=`
+      <div class="opt-top">
+        <div class="opt-letter">${letters[i]}</div>
+        <div class="opt-word">${opt.word}</div>
+      </div>
+      <div class="opt-meaning">
+        <div class="m-label">MEANING</div>
+        <div class="m-text">${opt.meaning}</div>
+        <div class="m-syn">Syn: ${ALL.find(x=>x.word===opt.word)?.synonyms||''}</div>
+      </div>`;
+    btn.onclick=()=>handleSelect(opt.word, q, opts);
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('hint-btn').style.display='block';
+}
+
+function handleSelect(chosen, q, opts){
+  // Disable all
+  document.querySelectorAll('.opt-btn').forEach(b=>b.disabled=true);
+  // Mark each
+  document.querySelectorAll('.opt-btn').forEach((btn,i)=>{
+    const word=opts[i].word;
+    if(word===q.word) btn.classList.add('correct');
+    else if(word===chosen) btn.classList.add('wrong');
+    else btn.classList.add('reveal');
+  });
+  const isCorrect=chosen===q.word;
+  if(isCorrect) okCount++; else badCount++;
+  document.getElementById('ok-count').textContent=`✅ ${okCount}`;
+  document.getElementById('bad-count').textContent=`❌ ${badCount}`;
+  results.push({word:q.word,chosen,correct:isCorrect,meaning:q.meaning});
+
+  const nb=document.getElementById('next-btn');
+  nb.style.display='block';
+  nb.textContent=current+1>=questions.length?'See Results →':'Next →';
+  document.getElementById('hint-btn').style.display='none';
+}
+
+function toggleHint(){
+  hintVisible=!hintVisible;
+  document.getElementById('hint-box').style.display=hintVisible?'block':'none';
+  document.getElementById('hint-btn').textContent=hintVisible?'Hide Hint':'💡 Show Hint';
+}
+
+function nextQ(){
+  if(current+1>=questions.length){showScore();return;}
+  current++;
+  renderQ();
+}
+
+function showScore(){
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('score-screen').style.display='flex';
+  const total=questions.length;
+  const pct=Math.round((okCount/total)*100);
+  document.getElementById('score-big').innerHTML=`${okCount}<span class="score-of">/${total}</span>`;
+  document.getElementById('pct-text').textContent=`${pct}% correct`;
+  document.getElementById('trophy').textContent=pct>=80?'🏆':pct>=50?'👍':'📚';
+  document.getElementById('msg-text').textContent=pct>=80?'Excellent! You are exam ready! 🔥':pct>=50?'Good effort! Review the missed ones.':'Keep practising — you will get there! 💪';
+  const wrong=results.filter(r=>!r.correct);
+  if(wrong.length>0){
+    document.getElementById('wrong-section').style.display='block';
+    document.getElementById('wrong-list').innerHTML=wrong.map(r=>`
+      <div class="wrong-row">
+        <span class="wrong-word">${r.word}</span>
+        <span class="wrong-chosen">You chose: ${r.chosen}</span>
+        <span class="wrong-meaning">Meaning: ${r.meaning}</span>
+      </div>`).join('');
+  }
+}
+
+function restart(){
+  document.getElementById('score-screen').style.display='none';
+  document.getElementById('start-screen').style.display='flex';
+}
+</script>
+</body>
+</html>
